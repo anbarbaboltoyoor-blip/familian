@@ -19,10 +19,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -304,16 +302,17 @@ public class MainActivity extends Activity {
     }
 
     static String formatDate(long time) {
-        Locale fa = Locale.forLanguageTag("fa-IR-u-ca-persian-nu-arabext");
-        return new SimpleDateFormat("yyyy/MM/dd", fa).format(new Date(time));
+        int[] date = JalaliCalendar.fromEpochMillis(time);
+        return faDigits(String.format(Locale.US, "%04d/%02d/%02d", date[0], date[1], date[2]));
     }
     static String formatDateTime(long time) {
-        Locale fa = Locale.forLanguageTag("fa-IR-u-ca-persian-nu-arabext");
-        return new SimpleDateFormat("yyyy/MM/dd  HH:mm", fa).format(new Date(time));
+        Calendar calendar = Calendar.getInstance(); calendar.setTimeInMillis(time);
+        String clock = String.format(Locale.US, "%02d:%02d", calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE));
+        return formatDate(time) + "  " + faDigits(clock);
     }
     private String formatTime(long time) {
-        Locale fa = Locale.forLanguageTag("fa-IR-u-ca-persian-nu-arabext");
-        return new SimpleDateFormat("HH:mm", fa).format(new Date(time));
+        Calendar calendar = Calendar.getInstance(); calendar.setTimeInMillis(time);
+        return faDigits(String.format(Locale.US, "%02d:%02d", calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE)));
     }
     static String faDigits(String value) {
         return value.replace('0','۰').replace('1','۱').replace('2','۲').replace('3','۳').replace('4','۴').replace('5','۵').replace('6','۶').replace('7','۷').replace('8','۸').replace('9','۹');

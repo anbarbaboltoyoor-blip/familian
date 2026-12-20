@@ -1,7 +1,7 @@
 package com.familian.reminders;
 
 import android.app.Activity;
-import android.app.DatePickerDialog;
+import android.app.AlertDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -10,6 +10,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -147,14 +148,79 @@ public class AddPatientActivity extends Activity {
     }
 
     private void showDatePicker() {
-        int y = dischargeDate.get(Calendar.YEAR), m = dischargeDate.get(Calendar.MONTH), d = dischargeDate.get(Calendar.DAY_OF_MONTH);
-        DatePickerDialog dialog = new DatePickerDialog(this, (picker, year, month, day) -> {
-            dischargeDate.set(Calendar.YEAR, year); dischargeDate.set(Calendar.MONTH, month); dischargeDate.set(Calendar.DAY_OF_MONTH, day);
-            dischargeDate.set(Calendar.HOUR_OF_DAY, 0); dischargeDate.set(Calendar.MINUTE, 0); dischargeDate.set(Calendar.SECOND, 0); dischargeDate.set(Calendar.MILLISECOND, 0);
+        int[] selected = JalaliCalendar.fromEpochMillis(dischargeDate.getTimeInMillis());
+        int[] today = JalaliCalendar.fromEpochMillis(System.currentTimeMillis());
+        LinearLayout pickerLayout = new LinearLayout(this);
+        pickerLayout.setOrientation(LinearLayout.VERTICAL); pickerLayout.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        pickerLayout.setPadding(dp(18), dp(8), dp(18), dp(2));
+        TextView calendarHint = text("تاریخ شمسی", 13, muted, false);
+        calendarHint.setGravity(Gravity.CENTER);
+        pickerLayout.addView(calendarHint, matchWrap());
+
+        LinearLayout columns = new LinearLayout(this);
+        columns.setOrientation(LinearLayout.HORIZONTAL); columns.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        columns.setGravity(Gravity.CENTER);
+        pickerLayout.addView(columns, matchWrap());
+
+        NumberPicker dayPicker = numberPicker();
+        NumberPicker monthPicker = numberPicker();
+        NumberPicker yearPicker = numberPicker();
+        int minYear = Math.max(1300, today[0] - 50);
+        dayPicker.setMinValue(1); dayPicker.setMaxValue(JalaliCalendar.daysInMonth(selected[0], selected[1]));
+        dayPicker.setValue(selected[2]);
+        dayPicker.setFormatter(value -> MainActivity.faDigits(String.format(java.util.Locale.US, "%02d", value)));
+        monthPicker.setMinValue(1); monthPicker.setMaxValue(12); monthPicker.setValue(selected[1]);
+        monthPicker.setDisplayedValues(new String[]{"فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"});
+        yearPicker.setMinValue(minYear); yearPicker.setMaxValue(today[0]); yearPicker.setValue(selected[0]);
+        yearPicker.setFormatter(value -> MainActivity.faDigits(String.valueOf(value)));
+
+        Runnable updateDayLimit = () -> {
+            int maxDay = JalaliCalendar.daysInMonth(yearPicker.getValue(), monthPicker.getValue());
+            int oldDay = dayPicker.getValue();
+            dayPicker.setMaxValue(maxDay);
+            if (oldDay > maxDay) dayPicker.setValue(maxDay);
+        };
+        monthPicker.setOnValueChangedListener((picker, oldValue, newValue) -> updateDayLimit.run());
+        yearPicker.setOnValueChangedListener((picker, oldValue, newValue) -> updateDayLimit.run());
+
+        columns.addView(pickerColumn("روز", dayPicker));
+        columns.addView(pickerColumn("ماه", monthPicker));
+        columns.addView(pickerColumn("سال", yearPicker));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("انتخاب تاریخ ترخیص")
+                .setView(pickerLayout)
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("تأیید", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int year = yearPicker.getValue(), month = monthPicker.getValue(), day = dayPicker.getValue();
+            if (year > today[0] || (year == today[0] && month > today[1]) ||
+                    (year == today[0] && month == today[1] && day > today[2])) {
+                toast("تاریخ ترخیص نمی‌تواند در آینده باشد.");
+                return;
+            }
+            long millis = JalaliCalendar.toEpochMillis(year, month, day, 0, 0);
+            dischargeDate.setTimeInMillis(millis);
             refreshDateText();
-        }, y, m, d);
-        dialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+            dialog.dismiss();
+        }));
         dialog.show();
+    }
+
+    private NumberPicker numberPicker() {
+        NumberPicker picker = new NumberPicker(this);
+        picker.setWrapSelectorWheel(false);
+        picker.setDescendantFocusability(NumberPicker.FOCUS_BLOCK_DESCENDANTS);
+        return picker;
+    }
+
+    private LinearLayout pickerColumn(String label, NumberPicker picker) {
+        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setGravity(Gravity.CENTER);
+        TextView caption = text(label, 12, muted, true); caption.setGravity(Gravity.CENTER);
+        column.addView(caption, matchWrap());
+        column.addView(picker, new LinearLayout.LayoutParams(dp(92), dp(132)));
+        return column;
     }
 
     private void refreshDateText() { if (dateText != null) dateText.setText("تاریخ انتخاب‌شده: " + MainActivity.formatDate(dischargeDate.getTimeInMillis())); }

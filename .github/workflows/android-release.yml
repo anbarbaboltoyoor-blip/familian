@@ -9,7 +9,7 @@ on:
       release_tag:
         description: GitHub release tag
         required: true
-        default: v0.1.0-beta1
+        default: v0.1.0-beta2
         type: string
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
   build-and-release:
     runs-on: ubuntu-latest
     env:
-      RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v0.1.0-beta1' }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v0.1.0-beta2' }}
     steps:
       - name: Check out current branch
         uses: actions/checkout@v5
@@ -41,6 +41,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Reuse the test signing key for future updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: parastaryar-debug-keystore-v1
+
       - name: Build release APK
         run: gradle --no-daemon :app:clean :app:assembleRelease
 
@@ -56,7 +62,7 @@ jobs:
           body: |
             نسخهٔ آزمایشی اندروید «پرستار یار».
 
-            این APK با کلید debug خودکار GitHub Actions امضا شده و برای انتشار Google Play یا استفادهٔ تولیدی نیست.
-            برای نصب مستقیم روی دستگاه اندرویدی، فایل APK را دریافت و نصب کنید. در انتشارهای بعدی، چون کلید CI پایدار نیست، ممکن است برای به‌روزرسانی لازم باشد نسخهٔ قبلی را حذف کنید.
+            این APK با کلید debug آزمایشی امضا شده و برای انتشار Google Play یا استفادهٔ تولیدی نیست.
+            برای نصب مستقیم روی دستگاه اندرویدی، فایل APK را دریافت و نصب کنید. برای رفتن از beta1 به این نسخه، ابتدا beta1 را حذف کنید؛ کلید CI از این نسخه به بعد cache می‌شود تا به‌روزرسانی آزمایشی امکان‌پذیر باشد.
           prerelease: true
           files: app/build/outputs/apk/release/app-release.apk
