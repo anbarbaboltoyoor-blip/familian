@@ -1,0 +1,57 @@
+name: Build and publish Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release tag
+        required: true
+        default: v0.1.0-beta1
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out current branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        run: gradle --no-daemon :app:clean :app:assembleRelease
+
+      - name: Verify APK output
+        run: test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: "پرستار یار ${{ inputs.release_tag }} — آزمایشی"
+          body: |
+            نسخهٔ آزمایشی اندروید «پرستار یار».
+
+            این APK با کلید debug خودکار GitHub Actions امضا شده و برای انتشار Google Play یا استفادهٔ تولیدی نیست.
+            برای نصب مستقیم روی دستگاه اندرویدی، فایل APK را دریافت و نصب کنید. در انتشارهای بعدی، چون کلید CI پایدار نیست، ممکن است برای به‌روزرسانی لازم باشد نسخهٔ قبلی را حذف کنید.
+          prerelease: true
+          files: app/build/outputs/apk/release/app-release.apk

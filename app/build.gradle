@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.familian.reminders'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.familian.reminders'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0-beta1'
+    }
+
+    buildTypes {
+        release {
+            // This is a public test build, not a production-signed Play Store release.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+}
